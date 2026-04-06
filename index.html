@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WFM Stratos | AUX Plotter </title>
+  <style>
+    :root{
+      --bg:#06101d; --bg2:#0a1730; --panel:#0c1b34; --panel2:#112344;
+      --text:#f4f8ff; --muted:#9fb4d9; --line:rgba(183,214,255,.14);
+      --blue:#4eb7ff; --violet:#7b61ff; --green:#2bdc93; --amber:#ffbe4d; --red:#ff6a7a;
+      --radius:22px; --shadow:0 18px 45px rgba(0,0,0,.35);
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0;background:
+      radial-gradient(circle at 15% 15%, rgba(78,183,255,.16), transparent 22%),
+      radial-gradient(circle at 85% 10%, rgba(123,97,255,.14), transparent 22%),
+      linear-gradient(180deg,#06101d 0%,#081426 50%,#09182d 100%);
+      color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+    .grid{position:fixed;inset:0;pointer-events:none;opacity:.18;background-image:
+      linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px);
+      background-size:34px 34px; mask-image:linear-gradient(180deg,rgba(0,0,0,.6),transparent 92%)}
+    .wrap{max-width:100%;margin:0 auto;padding:0 18px 70px;position:relative;z-index:1}
+    .nav{display:none}
+    .brand{display:flex;align-items:center;gap:14px}
+    .mark{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#11335f,#0b1f3f);border:1px solid var(--line);position:relative;overflow:hidden}
+    .mark:before,.mark:after{content:"";position:absolute;background:linear-gradient(90deg,var(--blue),var(--violet));border-radius:999px}
+    .mark:before{width:24px;height:3px;left:10px;top:12px;box-shadow:0 8px 0 rgba(78,183,255,.7),0 16px 0 rgba(78,183,255,.45)}
+    .mark:after{width:8px;height:8px;right:8px;bottom:8px}
+    .brand-title{font-weight:800;font-size:18px}
+    .brand-sub{font-size:12px;color:var(--muted)}
+    .btn,.btn2{border:1px solid var(--line);color:var(--text);border-radius:14px;padding:12px 16px;cursor:pointer}
+    .btn{background:linear-gradient(135deg, rgba(78,183,255,.24), rgba(123,97,255,.2))}
+    .btn2{background:rgba(12,27,52,.8)}
+    .hero{display:grid;grid-template-columns:1.1fr .9fr;gap:22px;padding:14px 0 18px}
+    .panel{background:linear-gradient(180deg, rgba(12,27,52,.92), rgba(10,20,38,.94));border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);backdrop-filter:blur(12px)}
+    .hero-copy{padding:32px;position:relative;overflow:hidden}
+    .hero-copy:after{content:"";position:absolute;width:220px;height:220px;border-radius:50%;right:-70px;bottom:-70px;background:radial-gradient(circle, rgba(78,183,255,.15), transparent 68%)}
+    .eyebrow{display:inline-flex;align-items:center;gap:10px;padding:10px 14px;border:1px solid var(--line);border-radius:999px;background:rgba(8,18,34,.55);font-size:13px;color:#d7e8ff}
+    .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(43,220,147,.6);animation:p 2s infinite}
+    @keyframes p{0%{box-shadow:0 0 0 0 rgba(43,220,147,.55)}70%{box-shadow:0 0 0 12px rgba(43,220,147,0)}100%{box-shadow:0 0 0 0 rgba(43,220,147,0)}}
+    h1{font-size:clamp(36px,4.7vw,62px);line-height:1.02;letter-spacing:-1.5px;margin:18px 0 14px}
+    .sub{color:var(--muted);font-size:17px;line-height:1.7}
+    .chips{display:flex;gap:10px;flex-wrap:wrap;margin:24px 0}
+    .chip{padding:10px 14px;border-radius:999px;background:#12274a;border:1px solid var(--line);font-size:13px;color:#d3e3ff}
+    .hero-actions{display:flex;gap:12px;flex-wrap:wrap}
+    .hero-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:22px}
+    .stat{padding:16px;border-radius:18px;background:rgba(7,18,34,.58);border:1px solid rgba(183,214,255,.12)}
+    .stat b{display:block;font-size:26px;letter-spacing:-.8px}
+    .stat span{font-size:12px;color:var(--muted)}
+    .visual{padding:18px;min-height:500px;overflow:hidden}
+    .visual-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;height:100%}
+    .art{position:relative;border-radius:20px;overflow:hidden;border:1px solid rgba(183,214,255,.12);background:linear-gradient(180deg,#0b1830,#081427)}
+    .tall{grid-row:span 2}
+    .cap{position:absolute;left:14px;right:14px;bottom:14px;padding:12px 14px;border-radius:16px;background:rgba(6,15,29,.72);border:1px solid rgba(183,214,255,.1)}
+    .cap b{display:block;font-size:14px;margin-bottom:4px}
+    .cap span{font-size:12px;color:var(--muted)}
+    .section{padding:18px 0}
+    .head{display:flex;justify-content:space-between;gap:16px;align-items:end;margin-bottom:16px}
+    .head h2{margin:0;font-size:28px;letter-spacing:-.5px}
+    .head p{margin:0;color:var(--muted);line-height:1.6;max-width:780px}
+    .grid2,.grid3,.grid4,.results{display:grid;gap:18px}
+    .grid2{grid-template-columns:1fr 1fr}
+    .grid3{grid-template-columns:repeat(3,1fr)}
+    .grid4{grid-template-columns:repeat(4,1fr)}
+    .results{grid-template-columns:1.15fr .85fr}
+    .card{padding:22px}
+    .label{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#89a4cf;margin-bottom:8px}
+    .fields2,.fields3{display:grid;gap:14px}
+    .fields2{grid-template-columns:1fr 1fr}
+    .fields3{grid-template-columns:repeat(3,1fr)}
+    label{display:block;font-size:13px;color:#c9dbff;margin-bottom:8px}
+    input,select{width:100%;padding:13px 14px;border-radius:14px;background:#09172d;border:1px solid var(--line);color:var(--text);outline:none}
+    input[type=file]{padding:10px}
+    .drop{border:1px dashed rgba(139,178,235,.42);padding:18px;border-radius:18px;background:rgba(8,18,34,.46)}
+    .help{font-size:12px;color:var(--muted);line-height:1.55;margin-top:8px}
+    .row{display:flex;gap:12px;flex-wrap:wrap;margin-top:15px}
+    .label-row,.title-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .tip{position:relative;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;border:1px solid rgba(183,214,255,.18);background:#102442;color:#cfe6ff;font-size:11px;font-weight:800;cursor:help;flex:0 0 auto}
+    .tip:before{content:attr(data-tip);position:absolute;left:50%;bottom:125%;transform:translateX(-50%);min-width:220px;max-width:280px;padding:10px 12px;border-radius:12px;background:#09172d;border:1px solid rgba(183,214,255,.14);color:#dceaff;font-size:12px;line-height:1.45;opacity:0;pointer-events:none;box-shadow:0 12px 30px rgba(0,0,0,.35);transition:.18s ease;z-index:50}
+    .tip:after{content:"";position:absolute;left:50%;bottom:116%;transform:translateX(-50%);border:6px solid transparent;border-top-color:#09172d;opacity:0;transition:.18s ease}
+    .tip:hover:before,.tip:hover:after{opacity:1}
+    .step-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+    .step-card{padding:18px;border-radius:18px;border:1px solid var(--line);background:linear-gradient(180deg, rgba(15,31,58,.88), rgba(10,21,40,.88))}
+    .step-no{width:30px;height:30px;border-radius:999px;display:grid;place-items:center;background:linear-gradient(135deg, rgba(78,183,255,.24), rgba(123,97,255,.24));border:1px solid rgba(183,214,255,.16);font-weight:800;margin-bottom:10px}
+    .step-card b{display:block;margin-bottom:6px}
+    .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:14px}
+    .legend-item{display:flex;align-items:center;gap:8px;font-size:12px;color:#cfe0ff}
+    .legend-swatch{width:14px;height:14px;border-radius:4px;border:1px solid rgba(183,214,255,.18)}
+    .legend-green{background:linear-gradient(180deg, rgba(43,220,147,.98), rgba(43,220,147,.55))}
+    .legend-violet{background:linear-gradient(180deg, rgba(123,97,255,.6), rgba(123,97,255,.25))}
+    .legend-blue{background:linear-gradient(180deg, rgba(78,183,255,.35), rgba(78,183,255,.15))}
+    .legend-heat-low{background:linear-gradient(180deg, rgba(78,183,255,.18), rgba(123,97,255,.14))}
+    .legend-heat-high{background:linear-gradient(180deg, rgba(78,183,255,.84), rgba(123,97,255,.62))}
+    .legend-note{margin-top:8px;font-size:12px;color:var(--muted);line-height:1.55}
+    .chart-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    .mini-btn{border:1px solid rgba(183,214,255,.14);background:#102442;color:#e8f2ff;border-radius:12px;padding:8px 12px;font-size:12px;cursor:pointer}
+    .section-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    @media (max-width:1180px){.step-grid{grid-template-columns:1fr 1fr}}
+    @media (max-width:820px){.step-grid{grid-template-columns:1fr}}
+    .metric{padding:20px;border-radius:18px;border:1px solid var(--line);background:linear-gradient(180deg, rgba(16,33,60,.9), rgba(10,21,40,.88));position:relative;overflow:hidden}
+    .metric:before{content:"";position:absolute;right:-18px;top:-18px;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle, rgba(78,183,255,.15), transparent 68%)}
+    .metric .k{font-size:13px;color:#a9c0e6}
+    .metric .v{font-size:34px;font-weight:800;letter-spacing:-1px;margin:8px 0 6px}
+    .metric .d{font-size:12px;color:var(--muted)}
+    .chart-card{padding:18px;min-height:380px}
+    .chart-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+    .chart-title h3{margin:0;font-size:18px}
+    .badge{font-size:12px;padding:8px 10px;border-radius:999px;background:#0d2140;border:1px solid rgba(183,214,255,.12);color:#c9dcff}
+    .bar-chart{display:flex;align-items:end;gap:10px;height:270px;padding-top:8px;overflow-x:auto}
+    .bar{min-width:50px;display:flex;flex-direction:column;align-items:center;gap:8px}
+    .stack{width:100%;height:220px;border-radius:16px;background:#09172d;border:1px solid rgba(183,214,255,.08);position:relative;overflow:hidden}
+    .seg{position:absolute;left:0;bottom:0;width:100%}
+    .scheduled{background:linear-gradient(180deg, rgba(78,183,255,.35), rgba(78,183,255,.15))}
+    .required{background:linear-gradient(180deg, rgba(123,97,255,.6), rgba(123,97,255,.25))}
+    .safe{background:linear-gradient(180deg, rgba(43,220,147,.98), rgba(43,220,147,.55))}
+    .bar label{font-size:11px;color:#dbe8ff}
+    .bar .num{font-size:10px;color:#93abd1}
+    .heatmap{display:grid;grid-template-columns:90px repeat(5,minmax(72px,1fr));gap:8px}
+    .cell,.rowh,.colh{border-radius:12px;padding:10px;text-align:center;border:1px solid rgba(183,214,255,.08)}
+    .colh,.rowh{background:#09172d;color:#bfd2f5;font-weight:700}
+    .cell{min-height:54px;display:grid;place-items:center}
+    .table-wrap{overflow:auto;border-radius:18px;border:1px solid rgba(183,214,255,.10)}
+    table{width:100%;border-collapse:collapse;min-width:980px;background:rgba(7,15,29,.45)}
+    th,td{padding:14px;border-bottom:1px solid rgba(183,214,255,.08);text-align:left;font-size:13px}
+    th{background:#0c1730;color:#bfd2f5;position:sticky;top:0}
+    .pill{display:inline-flex;align-items:center;justify-content:center;padding:7px 10px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border:1px solid transparent}
+    .p-safe{background:rgba(43,220,147,.14);color:#90f0c7;border-color:rgba(43,220,147,.24)}
+    .p-watch{background:rgba(255,190,77,.14);color:#ffd998;border-color:rgba(255,190,77,.24)}
+    .p-risk{background:rgba(255,106,122,.14);color:#ffc1c8;border-color:rgba(255,106,122,.24)}
+    .formula{padding:18px;border-radius:18px;background:#09172d;border:1px solid rgba(183,214,255,.08)}
+    .formula code{display:block;white-space:pre-wrap;margin-top:10px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.03);color:#dae8ff}
+    .foot{padding:36px 0 8px;text-align:center;color:#98aed2;font-size:13px}
+    .spark{height:54px;display:flex;align-items:end;gap:4px;margin-top:10px}
+    .spark span{flex:1;border-radius:999px 999px 0 0;background:linear-gradient(180deg, rgba(78,183,255,.95), rgba(123,97,255,.55))}
+    @media (max-width:1180px){
+      .hero,.results,.grid2,.grid3,.grid4,.fields2,.fields3,.visual-grid{grid-template-columns:1fr 1fr}
+    }
+    @media (max-width:820px){
+      .hero,.results,.grid2,.grid3,.grid4,.fields2,.fields3,.visual-grid,.hero-stats{grid-template-columns:1fr}
+      .nav{flex-direction:column;align-items:flex-start;gap:12px}
+      .heatmap{grid-template-columns:70px repeat(5,minmax(62px,1fr))}
+      h1{font-size:40px}
+      .wrap{padding:0 12px 70px}
+    }
+  </style>
+</head>
+<body>
+<div class="grid"></div>
+<div class="wrap">
+  <div class="nav">
+    <div class="brand">
+      <div class="mark"></div>
+      <div>
+        <div class="brand-title">WFM Stratos</div>
+        <div class="brand-sub">AUX Plotter v2</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap">
+      <button class="btn2" id="loadDemoTop">Load Demo</button>
+      <button class="btn" onclick="document.getElementById('setup').scrollIntoView({behavior:'smooth'})">Open Planner</button>
+    </div>
+  </div>
+
+  <section class="hero">
+    <div class="panel hero-copy">
+      <div class="eyebrow"><span class="dot"></span> AI-assisted AUX window intelligence</div>
+      <h1>Find the safest offline windows without breaking operations.</h1>
+      <div class="sub">
+        Upload interval staffing data, apply protection buffers, and instantly see safe AUX headcount, recommended placement, heatmap trends, and risk after allocation. This version is rebuilt to make sample data populate results immediately.
+      </div>
+      <div class="chips">
+        <div class="chip">Single Best Slot</div>
+        <div class="chip">Distributed Placement</div>
+        <div class="chip">Continuous Block Finder</div>
+        <div class="chip">Risk Guardrails</div>
+        <div class="chip">CSV Export</div>
+      </div>
+      <div class="hero-actions">
+        <button class="btn" id="loadDemoHero">Use Sample Data</button>
+        <button class="btn2" onclick="document.getElementById('setup').scrollIntoView({behavior:'smooth'})">Go to Setup</button>
+      </div>
+      <div class="hero-stats">
+        <div class="stat"><b id="heroSafeMin">0</b><span>Total Safe AUX Minutes</span></div>
+        <div class="stat"><b id="heroBestSlot">-</b><span>Best Interval</span></div>
+        <div class="stat"><b id="heroBestDay">-</b><span>Best Day</span></div>
+      </div>
+    </div>
+
+    <div class="panel visual">
+      <div class="visual-grid">
+        <div class="art tall">
+          <svg viewBox="0 0 400 620" width="100%" height="100%">
+            <defs>
+              <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#4eb7ff"/>
+                <stop offset="100%" stop-color="#7b61ff"/>
+              </linearGradient>
+              <radialGradient id="r1" cx="50%" cy="20%" r="80%">
+                <stop offset="0%" stop-color="rgba(78,183,255,.28)"/>
+                <stop offset="100%" stop-color="rgba(6,16,29,0)"/>
+              </radialGradient>
+            </defs>
+            <rect width="400" height="620" fill="#081528"/>
+            <circle cx="290" cy="130" r="160" fill="url(#r1)"/>
+            <g opacity=".18">
+              <path d="M20 100 H380 M20 160 H380 M20 220 H380 M20 280 H380 M20 340 H380 M20 400 H380 M20 460 H380 M20 520 H380" stroke="#cfe6ff"/>
+              <path d="M80 40 V580 M140 40 V580 M200 40 V580 M260 40 V580 M320 40 V580" stroke="#cfe6ff"/>
+            </g>
+            <rect x="40" y="70" width="320" height="200" rx="26" fill="#0c1d38" stroke="rgba(207,230,255,.12)"/>
+            <path d="M70 210 C110 130, 170 180, 210 120 S300 180, 330 110" stroke="url(#g1)" stroke-width="8" fill="none" stroke-linecap="round">
+              <animate attributeName="d" dur="4s" repeatCount="indefinite"
+                values="M70 210 C110 130, 170 180, 210 120 S300 180, 330 110;
+                        M70 190 C110 150, 170 120, 210 170 S300 110, 330 150;
+                        M70 210 C110 130, 170 180, 210 120 S300 180, 330 110"/>
+            </path>
+            <circle cx="100" cy="170" r="8" fill="#4eb7ff"><animate attributeName="cy" values="170;140;170" dur="3s" repeatCount="indefinite"/></circle>
+            <circle cx="215" cy="150" r="9" fill="#7b61ff"><animate attributeName="cy" values="150;120;150" dur="3.4s" repeatCount="indefinite"/></circle>
+            <circle cx="312" cy="133" r="8" fill="#2bdc93"><animate attributeName="cy" values="133;104;133" dur="2.8s" repeatCount="indefinite"/></circle>
+            <rect x="56" y="315" width="288" height="240" rx="24" fill="#0b1830" stroke="rgba(207,230,255,.12)"/>
+            <g transform="translate(90,355)">
+              <circle cx="55" cy="55" r="48" fill="none" stroke="rgba(78,183,255,.18)" stroke-width="1.5"/>
+              <circle cx="55" cy="55" r="78" fill="none" stroke="rgba(123,97,255,.16)" stroke-width="1.5"/>
+              <circle cx="55" cy="55" r="8" fill="url(#g1)"/>
+              <g stroke="url(#g1)" stroke-width="3">
+                <line x1="55" y1="55" x2="110" y2="12">
+                  <animate attributeName="x2" values="110;128;110" dur="4s" repeatCount="indefinite"/>
+                  <animate attributeName="y2" values="12;42;12" dur="4s" repeatCount="indefinite"/>
+                </line>
+                <line x1="55" y1="55" x2="125" y2="80"><animate attributeName="x2" values="125;145;125" dur="3.6s" repeatCount="indefinite"/></line>
+                <line x1="55" y1="55" x2="95" y2="138"><animate attributeName="y2" values="138;160;138" dur="4.2s" repeatCount="indefinite"/></line>
+              </g>
+            </g>
+          </svg>
+          <div class="cap"><b>AI planning surface</b><span>Animated demand and staffing intelligence to make the page feel like a product site, not just a calculator.</span></div>
+        </div>
+        <div class="art">
+          <svg viewBox="0 0 400 300" width="100%" height="100%">
+            <defs><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4eb7ff"/><stop offset="100%" stop-color="#2bdc93"/></linearGradient></defs>
+            <rect width="400" height="300" fill="#081528"/>
+            <g transform="translate(36,28)">
+              <rect x="0" y="0" width="328" height="244" rx="26" fill="#0b1830" stroke="rgba(207,230,255,.12)"/>
+              <rect x="24" y="24" width="110" height="14" rx="7" fill="rgba(207,230,255,.12)"/>
+              <g transform="translate(24,68)">
+                <rect x="0" y="0" width="280" height="132" rx="18" fill="#0d2140"/>
+                <rect x="24" y="84" width="24" height="26" rx="10" fill="url(#g2)"><animate attributeName="height" values="26;58;26" dur="2.8s" repeatCount="indefinite"/></rect>
+                <rect x="58" y="56" width="24" height="54" rx="10" fill="url(#g2)"><animate attributeName="height" values="54;34;54" dur="3.2s" repeatCount="indefinite"/></rect>
+                <rect x="92" y="44" width="24" height="66" rx="10" fill="url(#g2)"><animate attributeName="height" values="66;94;66" dur="3.5s" repeatCount="indefinite"/></rect>
+                <rect x="126" y="70" width="24" height="40" rx="10" fill="url(#g2)"><animate attributeName="height" values="40;76;40" dur="3.1s" repeatCount="indefinite"/></rect>
+                <rect x="160" y="34" width="24" height="76" rx="10" fill="url(#g2)"><animate attributeName="height" values="76;52;76" dur="3.8s" repeatCount="indefinite"/></rect>
+                <rect x="194" y="18" width="24" height="92" rx="10" fill="url(#g2)"><animate attributeName="height" values="92;64;92" dur="3.4s" repeatCount="indefinite"/></rect>
+                <rect x="228" y="60" width="24" height="50" rx="10" fill="url(#g2)"><animate attributeName="height" values="50;88;50" dur="2.9s" repeatCount="indefinite"/></rect>
+              </g>
+            </g>
+          </svg>
+          <div class="cap"><b>Demand + capacity pulse</b><span>Visual depth with animated bars and premium dark theme styling.</span></div>
+        </div>
+        <div class="art">
+          <svg viewBox="0 0 400 300" width="100%" height="100%">
+            <defs><linearGradient id="g3" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#7b61ff"/><stop offset="100%" stop-color="#4eb7ff"/></linearGradient></defs>
+            <rect width="400" height="300" fill="#081528"/>
+            <g transform="translate(46,36)">
+              <circle cx="110" cy="110" r="72" fill="none" stroke="rgba(123,97,255,.18)" stroke-width="2"/>
+              <circle cx="110" cy="110" r="102" fill="none" stroke="rgba(78,183,255,.18)" stroke-width="2"/>
+              <path d="M110 110 L175 66" stroke="url(#g3)" stroke-width="4">
+                <animateTransform attributeName="transform" attributeType="XML" type="rotate" from="0 110 110" to="360 110 110" dur="7s" repeatCount="indefinite"/>
+              </path>
+              <circle cx="110" cy="110" r="10" fill="#4eb7ff"/>
+              <g fill="#0d2140" stroke="rgba(207,230,255,.12)">
+                <rect x="220" y="18" width="90" height="44" rx="14"/>
+                <rect x="220" y="82" width="90" height="44" rx="14"/>
+                <rect x="220" y="146" width="90" height="44" rx="14"/>
+              </g>
+            </g>
+          </svg>
+          <div class="cap"><b>Risk-aware scheduling</b><span>Buffers, occupancy guardrails, and continuous block checks before assigning AUX.</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  
+  <section class="section">
+    <div class="head">
+      <div>
+        <div class="title-row">
+          <h2>How to use the tool</h2>
+          <span class="tip" data-tip="Follow these steps from left to right. The page is built so a new user can load demo data, set planning rules, review charts, and export results without guessing what to do next.">?</span>
+        </div>
+        <p>A simple guided flow so users know exactly where to start and what each result means.</p>
+      </div>
+    </div>
+    <div class="step-grid">
+      <div class="step-card">
+        <div class="step-no">1</div>
+        <b>Load data</b>
+        <div class="help">Upload your CSV or use the demo sample to instantly populate the page.</div>
+      </div>
+      <div class="step-card">
+        <div class="step-no">2</div>
+        <b>Set AUX rules</b>
+        <div class="help">Choose duration, agents, placement mode, interval length, and protection thresholds.</div>
+      </div>
+      <div class="step-card">
+        <div class="step-no">3</div>
+        <b>Read the visuals</b>
+        <div class="help">Use the bar chart, heatmap, and recommendation table to find the safest windows.</div>
+      </div>
+      <div class="step-card">
+        <div class="step-no">4</div>
+        <b>Export outputs</b>
+        <div class="help">Download recommended slots or the weekly heatmap when you want to share or reuse the plan.</div>
+      </div>
+    </div>
+  </section>
+
+<section class="section" id="setup">
+    <div class="head">
+      <div>
+        <div class="title-row">
+          <h2>Upload & planning setup</h2>
+          <span class="tip" data-tip="This section controls the main workflow. First load data, then set your AUX rules, and the dashboard, charts, and table update automatically.">?</span>
+        </div>
+        <p>Load a CSV or use sample data. This version has a simpler engine and guaranteed demo output so you can test the page immediately.</p>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="panel card">
+        <div class="label">1. Data source</div>
+        <div class="drop">
+          <div class="fields2">
+            <div>
+              <label class="label-row">Upload CSV <span class="tip" data-tip="Upload interval-level staffing data. Required columns are Date, Interval, Required HC, and Scheduled HC. Queue, Actual HC, Occupancy, and SLA help make the output richer but are optional.">?</span></label>
+              <input type="file" id="csvFile" accept=".csv"/>
+              <div class="help">Expected columns: Date, Interval, Required HC, Scheduled HC. Optional: Queue, Actual HC, Occupancy %, SLA %.</div>
+            </div>
+            <div>
+              <label class="label-row">Quick actions <span class="tip" data-tip="Use sample data to test the page instantly. Download Sample CSV if you want the same file structure for your own data preparation.">?</span></label>
+              <div class="row">
+                <button class="btn" id="loadDemo">Load Sample Data</button>
+                <button class="btn2" id="downloadSample">Download Sample CSV</button>
+              </div>
+              <div class="help">Sample data is built to produce visible results by default.</div>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <button class="btn" id="analyzeBtn">Analyze AUX Windows</button>
+          <button class="btn2" id="exportBtn">Export Recommended Slots</button>
+        </div>
+        <div class="help" id="statusText" style="margin-top:14px">Status: sample data will auto-load on page open.</div>
+      </div>
+
+      <div class="panel card">
+        <div class="label">2. AUX request builder</div>
+        <div class="fields3">
+          <div><label class="label-row">AUX Type <span class="tip" data-tip="The category of offline time you are planning, such as coaching, training, meetings, wellness, or project work. This helps users label the output clearly.">?</span></label><select id="auxType"><option>Coaching</option><option>Training</option><option>Meeting</option><option>Wellness</option><option>Project Work</option><option>Offline Tasks</option></select></div>
+          <div><label class="label-row">Duration (minutes) <span class="tip" data-tip="Enter any AUX duration you want, such as 10, 15, 30, 45, 60, or 90 minutes. The tool will calculate how many operating intervals are needed to cover that duration.">?</span></label><input type="number" id="durationMin" value="60" min="1" step="1"/></div>
+          <div><label class="label-row">Agents <span class="tip" data-tip="The number of people you want to move to AUX for the current request. The tool checks if this can fit safely into the available windows.">?</span></label><input type="number" id="agentCount" value="4" min="1"/></div>
+          <div><label class="label-row">Placement mode <span class="tip" data-tip="Single Best Slot ranks the strongest individual windows. Distributed Best Slots spreads people across several intervals. Continuous Block Finder looks for consecutive intervals that can support the full duration.">?</span></label><select id="placementMode"><option value="best" selected>Single Best Slot</option><option value="distributed">Distributed Best Slots</option><option value="continuous">Continuous Block Finder</option></select></div>
+          <div><label class="label-row">Interval length <span class="tip" data-tip="The operating interval size used for planning. This affects safe AUX minutes and how continuous blocks are checked.">?</span></label><select id="intervalLength"><option selected>30</option><option>15</option><option>60</option></select></div>
+          <div><label class="label-row">Protection buffer <span class="tip" data-tip="Extra protection added above Required HC before the tool considers any headcount safe to remove. Higher buffer means more conservative AUX placement.">?</span></label><select id="bufferPct"><option value="0">0%</option><option value="0.05">5%</option><option value="0.10" selected>10%</option><option value="0.15">15%</option></select></div>
+          <div><label class="label-row">Safe occupancy threshold <span class="tip" data-tip="A softer safety check after AUX is allocated. Once post-AUX occupancy moves above this threshold, the slot starts becoming watchlist or risky.">?</span></label><select id="safeOcc"><option value="0.85">85%</option><option value="0.88">88%</option><option value="0.90" selected>90%</option></select></div>
+          <div><label class="label-row">Max agents per slot <span class="tip" data-tip="Caps how many agents the tool can place into one interval even if more capacity exists. Useful to avoid over-concentrating AUX in one slot.">?</span></label><input type="number" id="maxPerSlot" value="3" min="1"/></div>
+          <div><label class="label-row">Queue filter <span class="tip" data-tip="Use this when you want to review all queues together or focus on a single queue only.">?</span></label><select id="queueFilter"><option value="all">All Queues</option></select></div>
+        </div>
+        <div class="help" style="margin-top:10px">Safe AUX HC = Scheduled HC - (Required HC × (1 + Buffer %)). Interval windows are now shown as Start → End. Duration is a free input, so users can enter any training or coaching length they want.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="head">
+      <div><div class="title-row"><h2>AUX opportunity dashboard</h2><span class="tip" data-tip="These cards summarize the safe offline capacity in the current filtered view and show the strongest opportunities for your current setup.">?</span></div><p>Summary cards update every time you change the inputs above.</p></div>
+    </div>
+    <div class="grid4">
+      <div class="metric"><div class="k">Total Safe AUX Minutes</div><div class="v" id="mSafeMin">0</div><div class="d">Across all displayed intervals</div></div>
+      <div class="metric"><div class="k">Best Day</div><div class="v" id="mBestDay">-</div><div class="d">Highest safe AUX minutes</div></div>
+      <div class="metric"><div class="k">Best Interval</div><div class="v" id="mBestSlot">-</div><div class="d">Strongest single opportunity</div></div>
+      <div class="metric"><div class="k">Max Agents in One Slot</div><div class="v" id="mMaxAgents">0</div><div class="d">Based on current rules</div></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="results">
+      <div class="panel chart-card">
+        <div class="chart-title">
+          <div class="title-row">
+            <h3>Scheduled vs Required vs Safe Removable HC</h3>
+            <span class="tip" data-tip="This chart compares three layers for each interval. Blue is Scheduled HC, violet is Required HC, and green is Safe Removable HC after applying the buffer rule. The green segment is the actual headcount that can safely move to AUX.">?</span>
+          </div>
+          <div class="chart-actions">
+            <span class="badge">Top 12 intervals</span>
+          </div>
+        </div>
+        <div class="bar-chart" id="barChart"></div>
+        <div class="legend">
+          <div class="legend-item"><span class="legend-swatch legend-blue"></span> Scheduled HC</div>
+          <div class="legend-item"><span class="legend-swatch legend-violet"></span> Required HC</div>
+          <div class="legend-item"><span class="legend-swatch legend-green"></span> Safe Removable HC</div>
+        </div>
+        <div class="legend-note">Green shows the headcount that remains safe to remove after applying the protection buffer. This is the part of the interval that can support AUX planning.</div>
+      </div>
+      <div class="panel chart-card">
+        <div class="chart-title">
+          <div class="title-row">
+            <h3>Weekly AUX heatmap</h3>
+            <span class="tip" data-tip="The heatmap shows Safe AUX HC by date and interval. Higher intensity means more safe headcount available for offline work. Use it to quickly spot the best time bands across the week.">?</span>
+          </div>
+          <div class="chart-actions">
+            <button class="mini-btn" id="exportHeatmapBtn">Export Heatmap CSV</button>
+            <span class="badge">Safe AUX HC</span>
+          </div>
+        </div>
+        <div class="heatmap" id="heatmap"></div>
+        <div class="legend">
+          <div class="legend-item"><span class="legend-swatch legend-heat-low"></span> Lower safe AUX HC</div>
+          <div class="legend-item"><span class="legend-swatch legend-heat-high"></span> Higher safe AUX HC</div>
+        </div>
+        <div class="legend-note">What it is for: the heatmap helps users see where offline capacity is strongest across days and intervals without reading the full table row by row.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="head">
+      <div><div class="title-row"><h2>Recommended AUX slots</h2><span class="tip" data-tip="This table ranks the safest windows for the current request. It shows when AUX can happen, how many agents fit, what the remaining occupancy looks like, and whether the slot stays safe, watchlist, or risky.">?</span></div><p>Ranked by safe removable headcount and projected occupancy after allocation.</p></div>
+      <div class="section-tools">
+        <button class="mini-btn" id="exportSlotsBtn">Export Recommended Slots</button>
+      </div>
+    </div>
+    <div class="panel card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th><th>Interval</th><th>Queue</th><th>Required HC</th><th>Scheduled HC</th><th>Safe AUX HC</th><th>Safe AUX Minutes</th><th>Suggested Agents</th><th>Post-AUX Occ</th><th>Risk</th>
+            </tr>
+          </thead>
+          <tbody id="resultsBody"></tbody>
+        </table>
+      </div>
+      <div class="help" style="margin-top:12px">Continuous mode looks for enough back-to-back intervals to cover the entered duration. Interval labels now show Start → End windows, such as 10:00 → 11:00 for a 60-minute AUX block. If no continuous block is found, the page falls back to the best available single-slot recommendations instead of staying blank.</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="grid2">
+      <div class="panel card">
+        <div class="head" style="margin-bottom:12px">
+          <div><div class="title-row"><h2 style="font-size:22px">Scenario impact</h2><span class="tip" data-tip="This section estimates how much of the current request can realistically be allocated using the recommended slots, plus the likely risk profile after allocation.">?</span></div><p>Shows how much of the current AUX request can be placed with the recommended slots.</p></div>
+        </div>
+        <div class="grid3">
+          <div class="metric"><div class="k">Requested AUX Minutes</div><div class="v" id="impactReq">0</div><div class="d">Agents × duration</div></div>
+          <div class="metric"><div class="k">Feasible Allocation</div><div class="v" id="impactFeasible">0%</div><div class="d">How much can be placed</div></div>
+          <div class="metric"><div class="k">Estimated Risk</div><div class="v" id="impactRisk">-</div><div class="d">At top recommendations</div></div>
+        </div>
+        <div style="margin-top:16px">
+          <div class="label">Projected availability profile</div>
+          <div class="spark" id="spark"></div>
+        </div>
+      </div>
+
+      <div class="panel card">
+        <div class="head" style="margin-bottom:12px">
+          <div><div class="title-row"><h2 style="font-size:22px">Formula glossary</h2><span class="tip" data-tip="These formulas explain the logic behind the page so users can understand what each view and recommendation is based on.">?</span></div><p>Simple and visible logic to keep the tool explainable.</p></div>
+        </div>
+        <div class="grid3">
+          <div class="formula"><b>Spare HC</b><code>Scheduled HC - Required HC</code></div>
+          <div class="formula"><b>Protected Required HC</b><code>Required HC × (1 + Buffer %)</code></div>
+          <div class="formula"><b>Safe AUX HC</b><code>max(0, Scheduled HC - Protected Required HC)</code></div>
+          <div class="formula"><b>Safe AUX Minutes</b><code>Safe AUX HC × Interval Minutes</code></div>
+          <div class="formula"><b>Post-AUX HC</b><code>Scheduled HC - Allocated Agents</code></div>
+          <div class="formula"><b>Post-AUX Occupancy</b><code>Required HC / Post-AUX HC</code></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="foot">WFM Stratos AUX Plotter v2 · rebuilt sample engine for reliable output</div>
+</div>
+
+<script>
+const state = {rows:[], filtered:[], ranked:[]};
+const $ = id => document.getElementById(id);
+
+function fmt(n,d=0){
+  const num = Number(n);
+  if (!isFinite(num)) return '-';
+  return num.toLocaleString(undefined,{minimumFractionDigits:d, maximumFractionDigits:d});
+}
+
+function safeNum(v){
+  const n = parseFloat(String(v ?? '').replace(/,/g,'').replace('%','').trim());
+  return isFinite(n) ? n : 0;
+}
+
+function parseCSV(text){
+  const lines = text.trim().split(/\r?\n/).filter(Boolean);
+  if (!lines.length) return [];
+  const headers = splitCsvLine(lines[0]);
+  return lines.slice(1).map(line => {
+    const vals = splitCsvLine(line);
+    const obj = {};
+    headers.forEach((h,i) => obj[h.trim()] = (vals[i] ?? '').trim());
+    return obj;
+  });
+}
+
+function splitCsvLine(line){
+  const out=[]; let cur=''; let inQuotes=false;
+  for(let i=0;i<line.length;i++){
+    const c=line[i];
+    if(c === '"'){
+      if(inQuotes && line[i+1] === '"'){ cur += '"'; i++; }
+      else { inQuotes = !inQuotes; }
+    } else if(c === ',' && !inQuotes){
+      out.push(cur); cur='';
+    } else { cur += c; }
+  }
+  out.push(cur);
+  return out;
+}
+
+function rowsToCsv(rows){
+  if(!rows.length) return '';
+  const headers = Object.keys(rows[0]);
+  const lines = [headers.join(',')];
+  rows.forEach(r => {
+    lines.push(headers.map(h => `"${String(r[h] ?? '').replace(/"/g,'""')}"`).join(','));
+  });
+  return lines.join('\n');
+}
+
+function generateSampleRows(){
+  const dates = ['2026-04-06','2026-04-07','2026-04-08','2026-04-09','2026-04-10'];
+  const intervals = ['08:00','08:30','09:00','09:30','10:00','10:30','11:00','11:30','12:00','12:30','13:00','13:30','14:00','14:30','15:00','15:30'];
+  const rows = [];
+  dates.forEach((date,dIdx) => {
+    intervals.forEach((interval,i) => {
+      const wave = Math.sin((i/15) * Math.PI * 1.1);
+      const peak = (interval >= '12:00' && interval <= '13:30') ? 1.25 : 1;
+      const req = Math.max(8, Math.round((10 + wave * 10 + (dIdx % 2) * 2) * peak));
+      const sched = req + (i < 3 ? 5 : i > 11 ? 4 : 7) + (i % 4 === 0 ? 1 : 0);
+      let queue = 'Email';
+      if (i >= 5 && i <= 9) queue = 'Chat';
+      if (i >= 10) queue = 'Backoffice';
+      rows.push({
+        'Date': date,
+        'Interval': interval,
+        'Queue': queue,
+        'Required HC': req,
+        'Scheduled HC': sched,
+        'Actual HC': sched - (i % 6 === 0 ? 1 : 0),
+        'Occupancy %': Math.round((req / sched) * 100),
+        'SLA %': Math.max(72, 98 - Math.round(Math.max(0, req - (sched - 2)) * 2))
+      });
+    });
+  });
+  return rows;
+}
+
+function normalizeRows(raw){
+  return raw.map(r => {
+    return {
+      date: r['Date'] || r['date'] || '',
+      interval: r['Interval'] || r['interval'] || r['Time'] || '',
+      queue: r['Queue'] || r['queue'] || r['Channel'] || r['LOB'] || 'Default',
+      required: safeNum(r['Required HC'] || r['Required'] || r['Req HC'] || r['Needed HC']),
+      scheduled: safeNum(r['Scheduled HC'] || r['Scheduled'] || r['Sched HC']),
+      actual: safeNum(r['Actual HC'] || r['Actual']),
+      occ: safeNum(r['Occupancy %'] || r['Occupancy']),
+      sla: safeNum(r['SLA %'] || r['SLA'])
+    };
+  }).filter(r => r.date && r.interval && r.required > 0 && r.scheduled > 0);
+}
+
+function setStatus(msg){
+  $('statusText').textContent = 'Status: ' + msg;
+}
+
+function updateQueueFilter(){
+  const vals = [...new Set(state.rows.map(r => r.queue).filter(Boolean))];
+  $('queueFilter').innerHTML = '<option value="all">All Queues</option>' + vals.map(v => `<option value="${v}">${v}</option>`).join('');
+}
+
+function analyzeRows(){
+  if (!state.rows.length){
+    setStatus('please load sample data or upload a CSV first.');
+    return;
+  }
+  const buffer = parseFloat($('bufferPct').value || '0.1');
+  const intervalLength = parseInt($('intervalLength').value || '30',10);
+  const maxPerSlot = parseInt($('maxPerSlot').value || '3',10);
+  const safeOcc = parseFloat($('safeOcc').value || '0.90');
+  const qFilter = $('queueFilter').value;
+
+  state.filtered = state.rows
+    .filter(r => qFilter === 'all' ? true : r.queue === qFilter)
+    .map(r => {
+      const protectedReq = r.required * (1 + buffer);
+      const safeAuxHc = Math.max(0, +(r.scheduled - protectedReq).toFixed(2));
+      const safeAuxMinutes = +(safeAuxHc * intervalLength).toFixed(0);
+      const suggestedAgents = Math.max(0, Math.min(maxPerSlot, Math.floor(safeAuxHc)));
+      const postAuxHc = Math.max(0.01, r.scheduled - suggestedAgents);
+      const postAuxOcc = r.required / postAuxHc;
+      let risk = 'Safe';
+      if (postAuxOcc > 0.95) risk = 'Critical';
+      else if (postAuxOcc > 0.90) risk = 'Risky';
+      else if (postAuxOcc > safeOcc) risk = 'Watchlist';
+      return {...r, protectedReq, safeAuxHc, safeAuxMinutes, suggestedAgents, postAuxHc, postAuxOcc, risk};
+    })
+    .filter(r => r.safeAuxHc > 0)
+    .sort((a,b) => b.safeAuxMinutes - a.safeAuxMinutes);
+
+  state.ranked = buildRecommendations(state.filtered);
+  renderAll();
+  setStatus(`analysis complete. ${state.filtered.length} intervals with safe AUX capacity found.`);
+}
+
+function timeDiff(a,b){
+  const [ah,am] = a.split(':').map(Number);
+  const [bh,bm] = b.split(':').map(Number);
+  return (bh*60+bm) - (ah*60+am);
+}
+function addMinutes(time, mins){
+  const [h,m] = time.split(':').map(Number);
+  const total = h * 60 + m + mins;
+  const dayMins = 24 * 60;
+  const normalized = ((total % dayMins) + dayMins) % dayMins;
+  const hh = String(Math.floor(normalized / 60)).padStart(2,'0');
+  const mm = String(normalized % 60).padStart(2,'0');
+  return `${hh}:${mm}`;
+}
+
+function makeWindowLabel(start, mins){
+  return `${start} → ${addMinutes(start, mins)}`;
+}
+
+function buildRecommendations(rows){
+  const mode = $('placementMode').value;
+  const duration = Math.max(1, parseInt($('durationMin').value || '60',10));
+  const agents = parseInt($('agentCount').value || '4',10);
+  const intervalLength = parseInt($('intervalLength').value || '30',10);
+  const maxPerSlot = parseInt($('maxPerSlot').value || '3',10);
+  const slotsNeeded = Math.max(1, Math.ceil(duration / intervalLength));
+  const out = [];
+
+  if (mode === 'best'){
+    rows.slice(0,20).forEach(r => {
+      const allocAgents = Math.min(agents, maxPerSlot, Math.floor(r.safeAuxHc));
+      if (allocAgents > 0) out.push({...r, interval: makeWindowLabel(r.interval, duration), allocAgents});
+    });
+    return out;
+  }
+
+  if (mode === 'distributed'){
+    let remaining = agents;
+    rows.forEach(r => {
+      if (remaining <= 0) return;
+      const allocAgents = Math.min(remaining, maxPerSlot, Math.floor(r.safeAuxHc));
+      if (allocAgents > 0){
+        out.push({...r, interval: makeWindowLabel(r.interval, duration), allocAgents});
+        remaining -= allocAgents;
+      }
+    });
+    if (!out.length){
+      rows.slice(0,10).forEach(r => {
+        const allocAgents = Math.min(maxPerSlot, Math.floor(r.safeAuxHc));
+        if (allocAgents > 0) out.push({...r, interval: makeWindowLabel(r.interval, duration), allocAgents});
+      });
+    }
+    return out;
+  }
+
+  const grouped = {};
+  rows.forEach(r => {
+    const key = `${r.date}|${r.queue}`;
+    if (!grouped[key]) grouped[key] = [];
+    grouped[key].push(r);
+  });
+
+  Object.values(grouped).forEach(group => {
+    group.sort((a,b) => a.interval.localeCompare(b.interval));
+    for(let i=0;i<=group.length-slotsNeeded;i++){
+      const block = group.slice(i, i + slotsNeeded);
+      let ok = true;
+      for(let j=1;j<block.length;j++){
+        if (timeDiff(block[j-1].interval, block[j].interval) !== intervalLength) ok = false;
+      }
+      if (!ok) continue;
+
+      const minSafe = Math.min(...block.map(x => Math.floor(x.safeAuxHc)));
+      const allocAgents = Math.min(agents, maxPerSlot, minSafe);
+      if (allocAgents > 0){
+        const worstOcc = Math.max(...block.map(x => x.required / Math.max(0.01, x.scheduled - allocAgents)));
+        let risk = 'Safe';
+        if (worstOcc > 0.95) risk = 'Critical';
+        else if (worstOcc > 0.90) risk = 'Risky';
+        else if (worstOcc > parseFloat($('safeOcc').value || '0.90')) risk = 'Watchlist';
+
+        out.push({
+          ...block[0],
+          interval: makeWindowLabel(block[0].interval, duration),
+          safeAuxHc: minSafe,
+          safeAuxMinutes: minSafe * duration,
+          allocAgents,
+          postAuxOcc: worstOcc,
+          risk
+        });
+      }
+    }
+  });
+
+  if (!out.length){
+    rows.slice(0,20).forEach(r => {
+      const allocAgents = Math.min(agents, maxPerSlot, Math.floor(r.safeAuxHc));
+      if (allocAgents > 0) out.push({...r, interval: makeWindowLabel(r.interval, duration), allocAgents});
+    });
+  }
+  return out.sort((a,b) => b.safeAuxMinutes - a.safeAuxMinutes);
+}
+
+function renderMetrics(){
+  const rows = state.filtered;
+  const total = rows.reduce((s,r) => s + r.safeAuxMinutes, 0);
+  const byDay = {};
+  rows.forEach(r => byDay[r.date] = (byDay[r.date] || 0) + r.safeAuxMinutes);
+  const bestDay = Object.entries(byDay).sort((a,b) => b[1] - a[1])[0];
+  const best = rows[0];
+  const maxAgents = rows.length ? Math.max(...rows.map(r => r.suggestedAgents)) : 0;
+
+  $('mSafeMin').textContent = fmt(total);
+  $('mBestDay').textContent = bestDay ? bestDay[0].slice(5) : '-';
+  $('mBestSlot').textContent = best ? `${best.date.slice(5)} ${best.interval}` : '-';
+  $('mMaxAgents').textContent = fmt(maxAgents);
+
+  $('heroSafeMin').textContent = fmt(total);
+  $('heroBestSlot').textContent = best ? best.interval : '-';
+  $('heroBestDay').textContent = bestDay ? bestDay[0].slice(5) : '-';
+}
+
+function renderBars(){
+  const root = $('barChart');
+  root.innerHTML = '';
+  const rows = state.filtered.slice(0,12);
+  if (!rows.length){
+    root.innerHTML = '<div style="color:#9fb4d9">No chart data yet.</div>';
+    return;
+  }
+  const maxVal = Math.max(...rows.map(r => Math.max(r.scheduled, r.required, r.safeAuxHc)));
+  rows.forEach(r => {
+    const s = Math.max(8, (r.scheduled / maxVal) * 190);
+    const req = Math.max(6, (r.required / maxVal) * 190);
+    const safe = Math.max(0, (r.safeAuxHc / maxVal) * 190);
+    const el = document.createElement('div');
+    el.className = 'bar';
+    el.innerHTML = `
+      <div class="stack">
+        <div class="seg scheduled" style="height:${s}px"></div>
+        <div class="seg required" style="height:${req}px"></div>
+        <div class="seg safe" style="height:${safe}px"></div>
+      </div>
+      <label>${r.interval}</label>
+      <div class="num">${fmt(r.safeAuxHc,1)} HC</div>`;
+    root.appendChild(el);
+  });
+}
+
+function makeDiv(cls, txt){
+  const d = document.createElement('div');
+  d.className = cls;
+  d.textContent = txt;
+  return d;
+}
+
+function renderHeatmap(){
+  const root = $('heatmap');
+  root.innerHTML = '';
+  const rows = state.filtered;
+  const dates = [...new Set(rows.map(r => r.date))].slice(0,5);
+  const intervals = ['08:00','09:30','11:00','12:30','14:00','15:30'];
+  const maxVal = Math.max(1, ...rows.map(r => r.safeAuxHc));
+
+  root.appendChild(makeDiv('colh',''));
+  dates.forEach(d => root.appendChild(makeDiv('colh', d.slice(5))));
+  intervals.forEach(i => {
+    root.appendChild(makeDiv('rowh', i));
+    dates.forEach(d => {
+      const row = rows.find(r => r.date === d && r.interval === i);
+      const v = row ? row.safeAuxHc : 0;
+      const alpha = 0.14 + (v/maxVal) * 0.7;
+      const cell = makeDiv('cell', row ? fmt(v,1) : '-');
+      cell.style.background = `linear-gradient(180deg, rgba(78,183,255,${alpha}), rgba(123,97,255,${Math.max(0.12, alpha*.8)}))`;
+      root.appendChild(cell);
+    });
+  });
+}
+
+function pillClass(risk){
+  if (risk === 'Safe') return 'p-safe';
+  if (risk === 'Watchlist') return 'p-watch';
+  return 'p-risk';
+}
+
+function renderTable(){
+  const body = $('resultsBody');
+  body.innerHTML = '';
+  const rows = state.ranked.slice(0,20);
+  if (!rows.length){
+    body.innerHTML = '<tr><td colspan="10" style="color:#9fb4d9">No recommendations yet.</td></tr>';
+    return;
+  }
+  rows.forEach(r => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${r.date}</td>
+      <td>${r.interval}</td>
+      <td>${r.queue}</td>
+      <td>${fmt(r.required,1)}</td>
+      <td>${fmt(r.scheduled,1)}</td>
+      <td>${fmt(r.safeAuxHc,1)}</td>
+      <td>${fmt(r.safeAuxMinutes,0)}</td>
+      <td>${fmt(r.allocAgents || r.suggestedAgents || 0)}</td>
+      <td>${fmt((r.postAuxOcc || 0) * 100,1)}%</td>
+      <td><span class="pill ${pillClass(r.risk)}">${r.risk}</span></td>`;
+    body.appendChild(tr);
+  });
+}
+
+function renderImpact(){
+  const duration = parseInt($('durationMin').value || '30',10);
+  const agents = parseInt($('agentCount').value || '4',10);
+  const requestedMinutes = duration * agents;
+  $('impactReq').textContent = fmt(requestedMinutes);
+
+  const ranked = state.ranked;
+  if (!ranked.length){
+    $('impactFeasible').textContent = '0%';
+    $('impactRisk').textContent = '-';
+    $('spark').innerHTML = '';
+    return;
+  }
+
+  let feasibleMinutes = 0;
+  let risk = 'Safe';
+  ranked.slice(0, Math.max(1, agents)).forEach(r => {
+    feasibleMinutes += (r.allocAgents || 0) * duration;
+    if (r.risk === 'Critical' || r.risk === 'Risky') risk = r.risk;
+    else if (r.risk === 'Watchlist' && risk === 'Safe') risk = 'Watchlist';
+  });
+
+  $('impactFeasible').textContent = Math.min(100, Math.round((feasibleMinutes / Math.max(1, requestedMinutes)) * 100)) + '%';
+  $('impactRisk').textContent = risk;
+
+  const spark = $('spark');
+  spark.innerHTML = '';
+  state.filtered.slice(0,18).forEach(r => {
+    const span = document.createElement('span');
+    span.style.height = Math.max(10, Math.min(54, r.safeAuxHc * 10)) + 'px';
+    spark.appendChild(span);
+  });
+}
+
+
+function getRecommendationExportRows(){
+  return state.ranked.map(r => ({
+    Date: r.date,
+    Interval: r.interval,
+    Queue: r.queue,
+    Required_HC: r.required,
+    Scheduled_HC: r.scheduled,
+    Safe_AUX_HC: r.safeAuxHc,
+    Safe_AUX_Minutes: r.safeAuxMinutes,
+    Suggested_Agents: r.allocAgents || r.suggestedAgents || 0,
+    Post_AUX_Occupancy_Pct: ((r.postAuxOcc || 0) * 100).toFixed(1),
+    Risk: r.risk
+  }));
+}
+
+function getHeatmapExportRows(){
+  return state.filtered.map(r => ({
+    Date: r.date,
+    Interval: r.interval,
+    Queue: r.queue,
+    Safe_AUX_HC: r.safeAuxHc,
+    Safe_AUX_Minutes: r.safeAuxMinutes,
+    Suggested_Agents: r.suggestedAgents,
+    Post_AUX_Occupancy_Pct: ((r.postAuxOcc || 0) * 100).toFixed(1),
+    Risk: r.risk
+  }));
+}
+
+function renderAll(){
+  renderMetrics();
+  renderBars();
+  renderHeatmap();
+  renderTable();
+  renderImpact();
+}
+
+function loadSample(){
+  state.rows = normalizeRows(generateSampleRows());
+  updateQueueFilter();
+  analyzeRows();
+}
+
+function download(name, content, mime='text/csv'){
+  const blob = new Blob([content], {type:mime});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+$('loadDemo').addEventListener('click', loadSample);
+$('loadDemoHero').addEventListener('click', loadSample);
+$('loadDemoTop').addEventListener('click', loadSample);
+
+$('downloadSample').addEventListener('click', () => {
+  download('stratos_aux_plotter_sample_v2.csv', rowsToCsv(generateSampleRows()));
+});
+
+$('analyzeBtn').addEventListener('click', analyzeRows);
+
+$('exportBtn').addEventListener('click', () => {
+  if (!state.ranked.length){
+    setStatus('nothing to export yet. Run analysis first.');
+    return;
+  }
+  download('stratos_aux_recommendations_v3.csv', rowsToCsv(getRecommendationExportRows()));
+  setStatus('recommended AUX slots exported.');
+});
+
+$('exportSlotsBtn').addEventListener('click', () => {
+  if (!state.ranked.length){
+    setStatus('nothing to export yet. Run analysis first.');
+    return;
+  }
+  download('stratos_aux_recommendations_v3.csv', rowsToCsv(getRecommendationExportRows()));
+  setStatus('recommended AUX slots exported.');
+});
+
+$('exportHeatmapBtn').addEventListener('click', () => {
+  if (!state.filtered.length){
+    setStatus('nothing to export yet. Run analysis first.');
+    return;
+  }
+  download('stratos_aux_heatmap_v3.csv', rowsToCsv(getHeatmapExportRows()));
+  setStatus('weekly AUX heatmap exported.');
+});
+
+$('csvFile').addEventListener('change', async (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const text = await file.text();
+  state.rows = normalizeRows(parseCSV(text));
+  updateQueueFilter();
+  analyzeRows();
+});
+
+['auxType','durationMin','agentCount','placementMode','intervalLength','bufferPct','safeOcc','maxPerSlot','queueFilter']
+  .forEach(id => $(id).addEventListener('change', () => {
+    if (state.rows.length) analyzeRows();
+  }));
+
+loadSample();
+</script>
+</body>
+</html>
